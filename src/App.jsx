@@ -107,6 +107,10 @@ function parseDecimal(value) {
   return Number.isFinite(number) ? number : 0
 }
 
+function quantityInputValue(value) {
+  return value == null || value === 0 || value === '0' ? '' : value
+}
+
 function workedHoursToDecimal(hours, minutes) {
   const hoursText = String(hours ?? '').trim()
   const minutesText = String(minutes ?? '').trim()
@@ -1685,6 +1689,7 @@ function App() {
         quantities: {
           mb:
             Number(
+              row.quantity_mb ??
               quantities.mb ??
               quantities.MB ??
               0
@@ -1692,6 +1697,7 @@ function App() {
 
           m2:
             Number(
+              row.quantity_m2 ??
               quantities.m2 ??
               quantities.M2 ??
               0
@@ -1699,6 +1705,7 @@ function App() {
 
           kg:
             Number(
+              row.quantity_kg ??
               quantities.kg ??
               quantities.KG ??
               0
@@ -1708,6 +1715,7 @@ function App() {
         rates: {
           mb:
             Number(
+              row.rate_mb ??
               rates.mb ??
               rates.MB ??
               0
@@ -1715,6 +1723,7 @@ function App() {
 
           m2:
             Number(
+              row.rate_m2 ??
               rates.m2 ??
               rates.M2 ??
               0
@@ -1722,6 +1731,7 @@ function App() {
 
           kg:
             Number(
+              row.rate_kg ??
               rates.kg ??
               rates.KG ??
               0
@@ -4320,9 +4330,7 @@ function NewJobPage({
 
   const total =
 
-    (Number(
-      newJob.quantities.mb
-    ) || 0) *
+    (parseDecimal(newJob.quantities.mb) || 0) *
 
       (Number(
         newJob.rates.mb
@@ -4330,9 +4338,7 @@ function NewJobPage({
 
     +
 
-    (Number(
-      newJob.quantities.m2
-    ) || 0) *
+    (parseDecimal(newJob.quantities.m2) || 0) *
 
       (Number(
         newJob.rates.m2
@@ -4340,9 +4346,7 @@ function NewJobPage({
 
     +
 
-    (Number(
-      newJob.quantities.kg
-    ) || 0) *
+    (parseDecimal(newJob.quantities.kg) || 0) *
 
       (Number(
         newJob.rates.kg
@@ -4563,9 +4567,7 @@ function NewJobPage({
 
               inputMode="decimal"
 
-              value={
-                newJob.quantities.mb
-              }
+              value={quantityInputValue(newJob.quantities.mb)} placeholder="0"
 
               onChange={(e) =>
                 changeQuantity(
@@ -4591,9 +4593,7 @@ function NewJobPage({
 
               inputMode="decimal"
 
-              value={
-                newJob.quantities.m2
-              }
+              value={quantityInputValue(newJob.quantities.m2)} placeholder="0"
 
               onChange={(e) =>
                 changeQuantity(
@@ -4619,9 +4619,7 @@ function NewJobPage({
 
               inputMode="decimal"
 
-              value={
-                newJob.quantities.kg
-              }
+              value={quantityInputValue(newJob.quantities.kg)} placeholder="0"
 
               onChange={(e) =>
                 changeQuantity(
@@ -4710,7 +4708,7 @@ function NewJobPage({
             <span>Wartość</span>
             <strong>
               {formatMoney(
-                (Number(newJob.quantities.mb) || 0) *
+                (parseDecimal(newJob.quantities.mb) || 0) *
                 (Number(newJob.rates.mb) || 0)
               )}
             </strong>
@@ -4760,7 +4758,7 @@ function NewJobPage({
             <span>Wartość</span>
             <strong>
               {formatMoney(
-                (Number(newJob.quantities.m2) || 0) *
+                (parseDecimal(newJob.quantities.m2) || 0) *
                 (Number(newJob.rates.m2) || 0)
               )}
             </strong>
@@ -4810,7 +4808,7 @@ function NewJobPage({
             <span>Wartość</span>
             <strong>
               {formatMoney(
-                (Number(newJob.quantities.kg) || 0) *
+                (parseDecimal(newJob.quantities.kg) || 0) *
                 (Number(newJob.rates.kg) || 0)
               )}
             </strong>
@@ -4984,11 +4982,9 @@ function JobDetails({
 
   useEffect(() => {
 
-    setEditedJob(
-      job
-    )
+    if (!editing) setEditedJob(job)
 
-  }, [job])
+  }, [job, editing])
 
   const linkedInvoice = (invoices || []).find(
     (invoice) => invoiceBelongsToJob(invoice, job.id)
@@ -6724,11 +6720,9 @@ function JobDetails({
                   <span>Rury (MB)</span>
                   <input
                     className="job-detail-edit-input"
-                    type="number"
+                    type="text"
                     inputMode="decimal"
-                    min="0"
-                    step="0.01"
-                    value={editedJob.quantities?.mb ?? 0}
+                    value={quantityInputValue(editedJob.quantities?.mb)} placeholder="0"
                     onChange={(e) => setEditedJob({
                       ...editedJob,
                       quantities: {
@@ -6744,7 +6738,7 @@ function JobDetails({
                     className="job-detail-edit-input"
                     type="text"
                     inputMode="decimal"
-                    value={editedJob.quantities?.m2 ?? 0}
+                    value={quantityInputValue(editedJob.quantities?.m2)} placeholder="0"
                     onChange={(e) => setEditedJob({
                       ...editedJob,
                       quantities: {
@@ -6959,16 +6953,16 @@ function JobDetails({
 
         <div className="job-detail-quantities">
           {[
-            ['mb', 'MB', Number(editedJob.quantities?.mb || 0)],
-            ['m2', 'm²', Number(editedJob.quantities?.m2 || 0)],
-            ['kg', 'kg', Number(editedJob.quantities?.kg || 0)],
+            ['mb', 'MB', parseDecimal(editedJob.quantities?.mb)],
+            ['m2', 'm²', parseDecimal(editedJob.quantities?.m2)],
+            ['kg', 'kg', parseDecimal(editedJob.quantities?.kg)],
           ].filter(([, , value]) => editing || value > 0).map(([field, label, value]) => (
             <div className="job-detail-quantity" key={field}>
               <span>{label}</span>
               {editing ? (
                 <input
                   inputMode="decimal"
-                  value={editedJob.quantities?.[field] ?? ''}
+                  value={quantityInputValue(editedJob.quantities?.[field])} placeholder="0"
                   onChange={(e) => updateQuantity(field, e.target.value)}
                 />
               ) : (
@@ -6989,9 +6983,9 @@ function JobDetails({
 
         <div className="job-detail-rates">
           {[
-            ['mb', 'MB', Number(editedJob.quantities?.mb || 0), Number(editedJob.rates?.mb || 0)],
-            ['m2', 'm²', Number(editedJob.quantities?.m2 || 0), Number(editedJob.rates?.m2 || 0)],
-            ['kg', 'kg', Number(editedJob.quantities?.kg || 0), Number(editedJob.rates?.kg || 0)],
+            ['mb', 'MB', parseDecimal(editedJob.quantities?.mb), Number(editedJob.rates?.mb || 0)],
+            ['m2', 'm²', parseDecimal(editedJob.quantities?.m2), Number(editedJob.rates?.m2 || 0)],
+            ['kg', 'kg', parseDecimal(editedJob.quantities?.kg), Number(editedJob.rates?.kg || 0)],
           ].filter(([, , quantity]) => quantity > 0).map(([field, label, quantity, rate]) => (
             <div className="job-detail-rate-row" key={field}>
               <div className="job-detail-rate-main">
